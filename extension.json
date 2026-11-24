@@ -1,0 +1,72 @@
+{
+    "name": "laveroadmin/backup",
+    "title": {
+        "en": "Backup Manager",
+        "ru": "Менеджер бэкапов"
+    },
+    "description": {
+        "en": "Manage database and file backups with multi-disk support powered by Spatie Backup.",
+        "ru": "Управление резервными копиями базы данных и файлов с поддержкой Spatie Backup."
+    },
+    "category": "system",
+    "icon": "icon-copy",
+    "version": "1.0.0",
+    "author": {
+        "name": "Aleksandr Kireev",
+        "email": "hello@bespredel.name",
+        "url": "https://bespredel.name"
+    },
+    "github": "https://github.com/LaveroAdmin/backup",
+    "setup": {
+        "commands": [
+            {
+                "cmd": "php artisan vendor:publish --provider=\"Spatie\\Backup\\BackupServiceProvider\"",
+                "desc": {
+                    "en": "Publish Spatie Backup configuration file (config/backup.php)",
+                    "ru": "Публикация конфигурационного файла Spatie Backup (config/backup.php)"
+                }
+            },
+            {
+                "cmd": "php artisan admin:import backup",
+                "desc": {
+                    "en": "Import admin menu item and permissions",
+                    "ru": "Импорт пункта меню и прав доступа в панель управления"
+                }
+            }
+        ],
+        "config": {
+            "file": "config/admin.php",
+            "code": "'backup' => [\n    'enable' => true,\n],"
+        },
+        "requirements": {
+            "en": [
+                "PHP >= 8.1",
+                "mysqldump or sqlite3 utility in system PATH for database dumps"
+            ],
+            "ru": [
+                "PHP >= 8.1",
+                "Утилиты mysqldump или sqlite3 в PATH для создания дампов баз данных"
+            ]
+        },
+        "notes": {
+            "en": [
+                "Configure destination disks in config/backup.php (e.g., local, s3, backup).",
+                "To run backups automatically, add to routes/console.php: Schedule::command('backup:run')->daily();"
+            ],
+            "ru": [
+                "Настройте диски назначения в файле config/backup.php (например, local, s3, backup).",
+                "Для регулярных бэкапов добавьте в routes/console.php: Schedule::command('backup:run')->daily();"
+            ]
+        }
+    },
+    "key": "backup",
+    "compatibility": {
+        "php": ">=8.1",
+        "laravel": "^10.0 || ^11.0 || ^12.0 || ^13.0",
+        "admin": "^1.0",
+        "extensions": [
+            "pdo",
+            "zip"
+        ]
+    }
+}
