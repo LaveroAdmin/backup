@@ -31,6 +31,8 @@ class Backup extends Extension
             $router->get('backup', 'LaveroAdmin\Admin\Backup\BackupController@index')->name('backup-index');
             $router->post('backup/run', 'LaveroAdmin\Admin\Backup\BackupController@run')->name('backup-run');
             $router->post('backup/clean', 'LaveroAdmin\Admin\Backup\BackupController@clean')->name('backup-clean');
+            $router->post('backup/verify', 'LaveroAdmin\Admin\Backup\BackupController@verify')->name('backup-verify');
+            $router->post('backup/schedule', 'LaveroAdmin\Admin\Backup\BackupController@saveSchedule')->name('backup-schedule');
             $router->get('backup/download', 'LaveroAdmin\Admin\Backup\BackupController@download')->name('backup-download');
             $router->delete('backup/delete', 'LaveroAdmin\Admin\Backup\BackupController@delete')->name('backup-delete');
         });

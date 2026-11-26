@@ -145,6 +145,14 @@
                 <i class="icon-trash me-1"></i> {{ trans('lavero-admin-backup::backup.clean_old_backups') }}
             </button>
 
+            <!-- Schedule Button -->
+            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#backupScheduleModal">
+                <i class="icon-clock me-1"></i> {{ trans('lavero-admin-backup::backup.schedule_title') }}
+                @if(($schedule['frequency'] ?? 'disabled') !== 'disabled')
+                    <span class="badge bg-primary ms-1">{{ $schedule['frequency'] }}</span>
+                @endif
+            </button>
+
             <!-- Refresh Button -->
             <button type="button" class="btn btn-outline-secondary" onclick="admin.ajax.reload();" title="{{ trans('lavero-admin-backup::backup.refresh') }}">
                 <i class="icon-sync-alt me-1"></i> {{ trans('lavero-admin-backup::backup.refresh') }}
@@ -204,6 +212,9 @@
                         </td>
                         <td class="text-end pe-3">
                             <div class="btn-group btn-group-sm">
+                                <button type="button" class="btn btn-outline-success btn-verify-backup" data-disk="{{ $backup['disk'] }}" data-path="{{ $backup['path'] }}" title="{{ trans('lavero-admin-backup::backup.verify') }}">
+                                    <i class="icon-check-circle"></i>
+                                </button>
                                 <a href="{{ route('backup-download', ['disk' => $backup['disk'], 'path' => $backup['path']]) }}" class="btn btn-outline-primary" title="{{ trans('lavero-admin-backup::backup.download') }}">
                                     <i class="icon-download"></i>
                                 </a>
@@ -235,11 +246,58 @@
     </div>
 </div>
 
+<!-- Schedule Modal -->
+<div class="modal fade" id="backupScheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="icon-clock me-2 text-primary"></i>{{ trans('lavero-admin-backup::backup.schedule_title') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">{{ trans('lavero-admin-backup::backup.schedule_frequency') }}</label>
+                    <select id="schedule-frequency" class="form-select">
+                        <option value="disabled" @selected(($schedule['frequency'] ?? 'disabled') === 'disabled')>{{ trans('lavero-admin-backup::backup.schedule_disabled') }}</option>
+                        <option value="daily" @selected(($schedule['frequency'] ?? '') === 'daily')>{{ trans('lavero-admin-backup::backup.schedule_daily') }}</option>
+                        <option value="weekly" @selected(($schedule['frequency'] ?? '') === 'weekly')>{{ trans('lavero-admin-backup::backup.schedule_weekly') }}</option>
+                        <option value="monthly" @selected(($schedule['frequency'] ?? '') === 'monthly')>{{ trans('lavero-admin-backup::backup.schedule_monthly') }}</option>
+                    </select>
+                </div>
+                <div class="row g-3 mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">{{ trans('lavero-admin-backup::backup.schedule_time') }}</label>
+                        <input type="time" id="schedule-time" class="form-control" value="{{ $schedule['time'] ?? '03:00' }}">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold">{{ trans('lavero-admin-backup::backup.schedule_type') }}</label>
+                        <select id="schedule-type" class="form-select">
+                            <option value="full" @selected(($schedule['type'] ?? 'full') === 'full')>{{ trans('lavero-admin-backup::backup.run_full_backup') }}</option>
+                            <option value="only-db" @selected(($schedule['type'] ?? '') === 'only-db')>{{ trans('lavero-admin-backup::backup.run_db_backup') }}</option>
+                            <option value="only-files" @selected(($schedule['type'] ?? '') === 'only-files')>{{ trans('lavero-admin-backup::backup.run_files_backup') }}</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="schedule-clean" @checked(!empty($schedule['clean']))>
+                    <label class="form-check-label" for="schedule-clean">{{ trans('lavero-admin-backup::backup.schedule_clean') }}</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ admin_trans('admin.cancel') }}</button>
+                <button type="button" class="btn btn-primary" id="btn-save-schedule">{{ trans('lavero-admin-backup::backup.schedule_save') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script data-exec-on-popstate>
 (function () {
     const runBackupUrl = '{{ route("backup-run") }}';
     const cleanBackupUrl = '{{ route("backup-clean") }}';
     const deleteBackupUrl = '{{ route("backup-delete") }}';
+    const verifyBackupUrl = '{{ route("backup-verify") }}';
+    const scheduleBackupUrl = '{{ route("backup-schedule") }}';
 
     function showOutput(output) {
         const box = document.querySelector('.output-box');
@@ -360,5 +418,50 @@
             });
         });
     });
+
+    // Verify Backup Archive Action
+    document.querySelectorAll('.btn-verify-backup').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const disk = this.dataset.disk;
+            const path = this.dataset.path;
+            const orig = this.innerHTML;
+            this.disabled = true;
+            this.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+            admin.ajax.post(verifyBackupUrl, { disk: disk, path: path }, (response) => {
+                this.disabled = false;
+                this.innerHTML = orig;
+                if (response && response.data && response.data.status) {
+                    admin.toastr.success(response.data.message);
+                } else {
+                    admin.toastr.error((response && response.data && response.data.message) ? response.data.message : 'Verification failed');
+                }
+            });
+        });
+    });
+
+    // Save Auto-Backup Schedule Action
+    const saveScheduleBtn = document.getElementById('btn-save-schedule');
+    if (saveScheduleBtn) {
+        saveScheduleBtn.addEventListener('click', function () {
+            admin.ajax.post(scheduleBackupUrl, {
+                frequency: document.getElementById('schedule-frequency').value,
+                time: document.getElementById('schedule-time').value,
+                type: document.getElementById('schedule-type').value,
+                clean: document.getElementById('schedule-clean').checked ? 1 : 0,
+            }, function (response) {
+                if (response && response.data && response.data.status) {
+                    admin.toastr.success(response.data.message);
+                    const modalEl = document.getElementById('backupScheduleModal');
+                    if (modalEl && window.bootstrap) {
+                        bootstrap.Modal.getInstance(modalEl)?.hide();
+                    }
+                    setTimeout(() => admin.ajax.reload(), 600);
+                } else {
+                    admin.toastr.error('Error saving schedule');
+                }
+            });
+        });
+    }
 })();
 </script>

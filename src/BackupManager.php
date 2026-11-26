@@ -4,6 +4,7 @@ namespace LaveroAdmin\Admin\Backup;
 
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -248,6 +249,137 @@ class BackupManager
         }
 
         return $storage->download($path, basename($path));
+    }
+
+    /**
+     * Verify ZIP archive integrity and return entry statistics.
+     *
+     * @param string $disk
+     * @param string $path
+     * @return array
+     */
+    public function verifyBackup(string $disk, string $path): array
+    {
+        if (!in_array($disk, $this->getDisks(), true)) {
+            throw new \InvalidArgumentException("Disk [{$disk}] is not a configured backup disk.");
+        }
+
+        if (pathinfo($path, PATHINFO_EXTENSION) !== 'zip') {
+            throw new \InvalidArgumentException("Only .zip backup archives can be verified.");
+        }
+
+        if (!class_exists(\ZipArchive::class)) {
+            throw new \RuntimeException('PHP ZipArchive extension is not installed.');
+        }
+
+        $storage = Storage::disk($disk);
+        if (!$storage->exists($path)) {
+            throw new \RuntimeException("Backup file [{$path}] not found on disk [{$disk}].");
+        }
+
+        $tempFile = null;
+        $localPath = null;
+
+        try {
+            $localPath = $storage->path($path);
+        } catch (\Throwable) {
+            $localPath = null;
+        }
+
+        if (!$localPath || !is_file($localPath)) {
+            $tempFile = tempnam(sys_get_temp_dir(), 'lavero_bkp_');
+            if ($tempFile === false) {
+                throw new \RuntimeException('Unable to create temporary file for verification.');
+            }
+            $stream = $storage->readStream($path);
+            if ($stream === null) {
+                @unlink($tempFile);
+                throw new \RuntimeException("Unable to read backup [{$path}].");
+            }
+            $out = fopen($tempFile, 'wb');
+            stream_copy_to_stream($stream, $out);
+            fclose($out);
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+            $localPath = $tempFile;
+        }
+
+        try {
+            $zip = new \ZipArchive();
+            $res = $zip->open($localPath, \ZipArchive::CHECKCONS);
+
+            if ($res !== true) {
+                throw new \RuntimeException("ZIP integrity check failed (error code: {$res}).");
+            }
+
+            $fileCount = $zip->numFiles;
+            $uncompressed = 0;
+            for ($i = 0; $i < $fileCount; $i++) {
+                $stat = $zip->statIndex($i);
+                if (is_array($stat)) {
+                    $uncompressed += (int) ($stat['size'] ?? 0);
+                }
+            }
+            $zip->close();
+
+            return [
+                'valid'             => true,
+                'files'             => $fileCount,
+                'uncompressed_size' => $this->formatSize($uncompressed),
+            ];
+        } finally {
+            if ($tempFile && is_file($tempFile)) {
+                @unlink($tempFile);
+            }
+        }
+    }
+
+    /**
+     * Get saved auto-backup schedule settings.
+     *
+     * @return array
+     */
+    public function getScheduleConfig(): array
+    {
+        return Cache::rememberForever('lavero_backup_schedule', function () {
+            return [
+                'frequency' => 'disabled',
+                'time'      => '03:00',
+                'type'      => 'full',
+                'clean'     => true,
+            ];
+        });
+    }
+
+    /**
+     * Save auto-backup schedule settings.
+     *
+     * @param array $input
+     * @return array
+     */
+    public function saveScheduleConfig(array $input): array
+    {
+        $frequency = in_array($input['frequency'] ?? '', ['disabled', 'daily', 'weekly', 'monthly'], true)
+            ? $input['frequency']
+            : 'disabled';
+        $time = preg_match('/^\d{2}:\d{2}$/', (string) ($input['time'] ?? '')) ? $input['time'] : '03:00';
+        $type = in_array($input['type'] ?? '', ['full', 'only-db', 'only-files'], true)
+            ? $input['type']
+            : 'full';
+        $clean = filter_var($input['clean'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        $config = [
+            'frequency' => $frequency,
+            'time'      => $time,
+            'type'      => $type,
+            'clean'     => $clean,
+        ];
+
+        Cache::forget('lavero_backup_schedule');
+        Cache::forever('lavero_backup_schedule', $config);
+
+        return $config;
     }
 
     /**

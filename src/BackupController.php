@@ -26,11 +26,13 @@ class BackupController
             $backups = $this->manager->getBackups();
             $stats = $this->manager->getStatistics($backups);
             $isConfigured = $this->manager->isConfigured();
+            $schedule = $this->manager->getScheduleConfig();
 
             $content->body(view('lavero-admin-backup::index', [
                 'backups'      => $backups,
                 'stats'        => $stats,
                 'isConfigured' => $isConfigured,
+                'schedule'     => $schedule,
             ]));
         });
     }
@@ -79,6 +81,41 @@ class BackupController
         $path = $request->input('path');
 
         return $this->manager->downloadBackup($disk, $path);
+    }
+
+    public function verify(Request $request): JsonResponse
+    {
+        $disk = (string) $request->input('disk');
+        $path = (string) $request->input('path');
+
+        try {
+            $result = $this->manager->verifyBackup($disk, $path);
+
+            return response()->json([
+                'status'  => true,
+                'message' => trans('lavero-admin-backup::backup.verify_success', [
+                    'files' => $result['files'],
+                    'size'  => $result['uncompressed_size'],
+                ]),
+                'data'    => $result,
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status'  => false,
+                'message' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    public function saveSchedule(Request $request): JsonResponse
+    {
+        $config = $this->manager->saveScheduleConfig($request->only(['frequency', 'time', 'type', 'clean']));
+
+        return response()->json([
+            'status'  => true,
+            'message' => trans('lavero-admin-backup::backup.schedule_saved'),
+            'data'    => $config,
+        ]);
     }
 
     public function delete(Request $request): JsonResponse
