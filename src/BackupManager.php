@@ -202,6 +202,36 @@ class BackupManager
     }
 
     /**
+     * Validate that a backup path belongs to a configured disk, ends with .zip, and stays inside the backup directory.
+     *
+     * @param string $disk Disk name.
+     * @param string $path Relative archive path.
+     *
+     * @return void
+     */
+    protected function assertValidBackupPath(string $disk, string $path): void
+    {
+        if (!in_array($disk, $this->getDisks(), true)) {
+            throw new \InvalidArgumentException("Disk [{$disk}] is not a configured backup disk.");
+        }
+
+        $normalized = str_replace(["\0", '\\'], ['', '/'], $path);
+        $normalized = ltrim($normalized, '/');
+        if ($normalized === '' || strpos($normalized, '..') !== false) {
+            throw new \InvalidArgumentException('Invalid backup archive path.');
+        }
+
+        if (strtolower(pathinfo($normalized, PATHINFO_EXTENSION)) !== 'zip') {
+            throw new \InvalidArgumentException('Only .zip backup archives are allowed.');
+        }
+
+        $backupPrefix = trim($this->getBackupName(), '/');
+        if ($backupPrefix !== '' && strpos($normalized, $backupPrefix . '/') !== 0) {
+            throw new \InvalidArgumentException('Backup path must reside inside the configured backup directory.');
+        }
+    }
+
+    /**
      * Delete a backup file.
      *
      * @param string $disk
@@ -210,13 +240,7 @@ class BackupManager
      */
     public function deleteBackup(string $disk, string $path): bool
     {
-        if (!in_array($disk, $this->getDisks(), true)) {
-            throw new \InvalidArgumentException("Disk [{$disk}] is not a configured backup disk.");
-        }
-
-        if (pathinfo($path, PATHINFO_EXTENSION) !== 'zip') {
-            throw new \InvalidArgumentException("Only .zip backup archives can be deleted.");
-        }
+        $this->assertValidBackupPath($disk, $path);
 
         $storage = Storage::disk($disk);
         if (!$storage->exists($path)) {
@@ -235,13 +259,7 @@ class BackupManager
      */
     public function downloadBackup(string $disk, string $path): StreamedResponse
     {
-        if (!in_array($disk, $this->getDisks(), true)) {
-            throw new \InvalidArgumentException("Disk [{$disk}] is not a configured backup disk.");
-        }
-
-        if (pathinfo($path, PATHINFO_EXTENSION) !== 'zip') {
-            throw new \InvalidArgumentException("Only .zip backup archives can be downloaded.");
-        }
+        $this->assertValidBackupPath($disk, $path);
 
         $storage = Storage::disk($disk);
         if (!$storage->exists($path)) {
@@ -260,13 +278,7 @@ class BackupManager
      */
     public function verifyBackup(string $disk, string $path): array
     {
-        if (!in_array($disk, $this->getDisks(), true)) {
-            throw new \InvalidArgumentException("Disk [{$disk}] is not a configured backup disk.");
-        }
-
-        if (pathinfo($path, PATHINFO_EXTENSION) !== 'zip') {
-            throw new \InvalidArgumentException("Only .zip backup archives can be verified.");
-        }
+        $this->assertValidBackupPath($disk, $path);
 
         if (!class_exists(\ZipArchive::class)) {
             throw new \RuntimeException('PHP ZipArchive extension is not installed.');
@@ -363,7 +375,7 @@ class BackupManager
         $frequency = in_array($input['frequency'] ?? '', ['disabled', 'daily', 'weekly', 'monthly'], true)
             ? $input['frequency']
             : 'disabled';
-        $time = preg_match('/^\d{2}:\d{2}$/', (string) ($input['time'] ?? '')) ? $input['time'] : '03:00';
+        $time = preg_match('/\A(?:[01]\d|2[0-3]):[0-5]\d\z/', (string) ($input['time'] ?? '')) ? $input['time'] : '03:00';
         $type = in_array($input['type'] ?? '', ['full', 'only-db', 'only-files'], true)
             ? $input['type']
             : 'full';

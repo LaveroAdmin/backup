@@ -77,8 +77,12 @@ class BackupController
 
     public function download(Request $request): StreamedResponse
     {
-        $disk = $request->input('disk');
-        $path = $request->input('path');
+        $disk = (string) $request->input('disk', '');
+        $path = (string) $request->input('path', '');
+
+        if ($disk === '' || $path === '') {
+            abort(400, 'Invalid backup parameters.');
+        }
 
         return $this->manager->downloadBackup($disk, $path);
     }
