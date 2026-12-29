@@ -1,28 +1,20 @@
 <style>
     .backup-stat-card {
-        border-radius: 8px;
+        border-radius: var(--la-radius-lg, 10px);
         transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
     }
     .backup-stat-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    }
-    .backup-stat-icon {
-        width: 48px;
-        height: 48px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 8px;
-        font-size: 22px;
+        transform: translateY(-1px);
+        box-shadow: var(--la-shadow-md, 0 4px 12px rgba(0, 0, 0, 0.08));
     }
     .output-console {
-        background: #1e1e1e;
-        color: #00ff66;
-        font-family: Consolas, "Courier New", monospace;
-        font-size: 13px;
-        padding: 16px;
-        border-radius: 6px;
+        background: var(--la-console-bg, #0f172a);
+        color: #e2e8f0;
+        border: 1px solid var(--la-console-border, #1e293b);
+        font-family: var(--la-font-mono, Consolas, "Courier New", monospace);
+        font-size: 0.81rem;
+        padding: 14px 16px;
+        border-radius: var(--la-radius-md, 8px);
         max-height: 400px;
         overflow-y: auto;
         white-space: pre-wrap;
@@ -39,66 +31,58 @@
 @endif
 
 <!-- Statistics Row -->
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
-        <div class="card backup-stat-card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="backup-stat-icon bg-primary bg-opacity-10 text-primary me-3">
-                    <i class="icon-archive"></i>
-                </div>
-                <div>
-                    <h6 class="card-subtitle text-muted mb-1">{{ trans('lavero-admin-backup::backup.total_backups') }}</h6>
-                    <h3 class="card-title mb-0 fw-bold">{{ $stats['count'] }}</h3>
+        <div class="la-kpi la-kpi--row backup-stat-card">
+            <span class="la-kpi-icon la-kpi-icon--primary">
+                <i class="icon-archive"></i>
+            </span>
+            <div>
+                <div class="la-kpi__label">{{ trans('lavero-admin-backup::backup.total_backups') }}</div>
+                <div class="la-kpi__value">{{ $stats['count'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="la-kpi la-kpi--row backup-stat-card">
+            <span class="la-kpi-icon la-kpi-icon--success">
+                <i class="icon-hdd"></i>
+            </span>
+            <div>
+                <div class="la-kpi__label">{{ trans('lavero-admin-backup::backup.total_size') }}</div>
+                <div class="la-kpi__value">{{ $stats['total_size'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="la-kpi la-kpi--row backup-stat-card">
+            <span class="la-kpi-icon la-kpi-icon--info">
+                <i class="icon-clock"></i>
+            </span>
+            <div>
+                <div class="la-kpi__label">{{ trans('lavero-admin-backup::backup.newest_backup') }}</div>
+                <div class="fw-bold">
+                    @if($stats['newest'])
+                        {{ $stats['newest_age'] }}
+                        <small class="text-muted d-block fw-normal" style="font-size: 11px;">{{ $stats['newest'] }}</small>
+                    @else
+                        {{ trans('lavero-admin-backup::backup.never') }}
+                    @endif
                 </div>
             </div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="card backup-stat-card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="backup-stat-icon bg-success bg-opacity-10 text-success me-3">
-                    <i class="icon-hdd"></i>
-                </div>
-                <div>
-                    <h6 class="card-subtitle text-muted mb-1">{{ trans('lavero-admin-backup::backup.total_size') }}</h6>
-                    <h3 class="card-title mb-0 fw-bold">{{ $stats['total_size'] }}</h3>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card backup-stat-card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="backup-stat-icon bg-info bg-opacity-10 text-info me-3">
-                    <i class="icon-clock"></i>
-                </div>
-                <div>
-                    <h6 class="card-subtitle text-muted mb-1">{{ trans('lavero-admin-backup::backup.newest_backup') }}</h6>
-                    <h6 class="card-title mb-0 fw-bold">
-                        @if($stats['newest'])
-                            {{ $stats['newest_age'] }}
-                            <small class="text-muted d-block fw-normal" style="font-size: 11px;">{{ $stats['newest'] }}</small>
-                        @else
-                            {{ trans('lavero-admin-backup::backup.never') }}
-                        @endif
-                    </h6>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card backup-stat-card h-100">
-            <div class="card-body d-flex align-items-center">
-                <div class="backup-stat-icon bg-warning bg-opacity-10 text-warning me-3">
-                    <i class="icon-server"></i>
-                </div>
-                <div>
-                    <h6 class="card-subtitle text-muted mb-1">{{ trans('lavero-admin-backup::backup.configured_disks') }}</h6>
-                    <h6 class="card-title mb-0">
-                        @foreach($stats['disks'] as $disk)
-                            <span class="badge bg-secondary me-1">{{ $disk }}</span>
-                        @endforeach
-                    </h6>
+        <div class="la-kpi la-kpi--row backup-stat-card">
+            <span class="la-kpi-icon la-kpi-icon--warning">
+                <i class="icon-server"></i>
+            </span>
+            <div>
+                <div class="la-kpi__label">{{ trans('lavero-admin-backup::backup.configured_disks') }}</div>
+                <div class="mt-1">
+                    @foreach($stats['disks'] as $disk)
+                        <span class="badge bg-secondary me-1">{{ $disk }}</span>
+                    @endforeach
                 </div>
             </div>
         </div>
@@ -284,7 +268,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ admin_trans('admin.cancel') }}</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ admin_trans('admin.cancel') }}</button>
                 <button type="button" class="btn btn-primary" id="btn-save-schedule">{{ trans('lavero-admin-backup::backup.schedule_save') }}</button>
             </div>
         </div>
