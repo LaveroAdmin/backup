@@ -96,7 +96,7 @@
             <h5 class="card-title mb-0">
                 <i class="icon-database me-1 text-primary"></i> {{ trans('lavero-admin-backup::backup.title') }}
             </h5>
-            <span class="badge bg-light text-dark border">{{ count($backups) }}</span>
+            <span class="la-badge la-badge--neutral la-tabular">{{ count($backups) }}</span>
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-2">
