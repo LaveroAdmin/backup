@@ -39,6 +39,16 @@ php artisan admin:import backup
 - **Real-Time Console Output**: View live artisan command output directly within the admin interface.
 - **Localization**: Full Russian and English language support.
 
+## Publishing
+
+Publish extension resources safely for customization:
+
+```bash
+php artisan admin:publish backup
+php artisan vendor:publish --tag=lavero-admin-backup-views
+php artisan vendor:publish --tag=lavero-admin-backup-lang
+```
+
 ## License
 
 The MIT License (MIT).

@@ -7,10 +7,17 @@ use Illuminate\Support\ServiceProvider;
 
 class BackupServiceProvider extends ServiceProvider
 {
+    /**
+     * Bootstrap the Backup extension services.
+     *
+     * @return void
+     */
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'lavero-admin-backup');
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'lavero-admin-backup');
+
+        $this->registerPublishing();
 
         Backup::boot();
 
@@ -55,5 +62,25 @@ class BackupServiceProvider extends ServiceProvider
             } catch (\Throwable) {
             }
         });
+    }
+
+    /**
+     * Register publishable resources for safe customization.
+     *
+     * @return void
+     */
+    protected function registerPublishing(): void
+    {
+        $langPath = function_exists('lang_path')
+            ? lang_path('vendor/lavero-admin-backup')
+            : resource_path('lang/vendor/lavero-admin-backup');
+
+        $this->publishes([
+            __DIR__.'/../resources/views' => resource_path('views/vendor/lavero-admin-backup'),
+        ], 'lavero-admin-backup-views');
+
+        $this->publishes([
+            __DIR__.'/../resources/lang' => $langPath,
+        ], 'lavero-admin-backup-lang');
     }
 }
